@@ -7,7 +7,8 @@
 
 local stockKey = KEYS[1]
 local doneKey = KEYS[2]
-local userId = ARGV[1]
+local userId = ARGV[1]··
+
 local quantity = tonumber(ARGV[2])
 
 -- 检查是否已抢购
