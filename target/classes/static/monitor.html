@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实时监控大屏 - Flash Seckill</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        .monitor-header {
+            text-align: center;
+            padding: 20px 0;
+            background: rgba(0, 0, 0, 0.3);
+            border-bottom: 2px solid #00d4ff;
+        }
+
+        .monitor-header h1 {
+            font-size: 36px;
+            font-weight: bold;
+            background: linear-gradient(90deg, #00d4ff, #00ff88);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .monitor-header .subtitle {
+            font-size: 14px;
+            color: #aaa;
+            margin-top: 5px;
+        }
+
+        .metrics-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0, 212, 255, 0.1) 0%, transparent 70%);
+            animation: pulse 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(0.8); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 1; }
+        }
+
+        .metric-card:hover {
+            border-color: #00d4ff;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+        }
+
+        .metric-label {
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #00d4ff;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.8);
+        }
+
+        .metric-unit {
+            font-size: 16px;
+            color: #888;
+            margin-left: 5px;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .chart-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .chart-title {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #00d4ff;
+            border-left: 4px solid #00d4ff;
+            padding-left: 10px;
+        }
+
+        .chart {
+            width: 100%;
+            height: 300px;
+        }
+
+        .health-status {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+            flex-wrap: wrap;
+        }
+
+        .health-item {
+            flex: 1;
+            min-width: 150px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            text-align: center;
+        }
+
+        .health-item.healthy {
+            border-color: #00ff88;
+        }
+
+        .health-item.unhealthy {
+            border-color: #ff4444;
+        }
+
+        .health-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        .health-label {
+            font-size: 16px;
+            color: #aaa;
+        }
+
+        .health-status-text {
+            font-size: 14px;
+            margin-top: 5px;
+            font-weight: bold;
+        }
+
+        .healthy .health-status-text {
+            color: #00ff88;
+        }
+
+        .unhealthy .health-status-text {
+            color: #ff4444;
+        }
+
+        .recent-activity {
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .activity-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .activity-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .activity-item {
+            padding: 10px;
+            margin-bottom: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            border-left: 3px solid #00d4ff;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .activity-item:hover {
+            background: rgba(0, 212, 255, 0.1);
+        }
+
+        .activity-time {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .back-button {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 212, 255, 0.2);
+            border: 1px solid #00d4ff;
+            color: #00d4ff;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            font-size: 14px;
+            z-index: 1000;
+        }
+
+        .back-button:hover {
+            background: rgba(0, 212, 255, 0.4);
+            transform: translateX(-5px);
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 212, 255, 0.5);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 212, 255, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <a href="/" class="back-button">← 返回首页</a>
+
+    <div class="monitor-header">
+        <h1>🚀 实时监控大屏</h1>
+        <div class="subtitle">Flash Seckill Real-time Monitoring Dashboard</div>
+    </div>
+
+    <div class="metrics-container">
+        <div class="metric-card">
+            <div class="metric-label">实时 QPS</div>
+            <div class="metric-value" id="currentQps">0<span class="metric-unit">次/秒</span></div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">在线用户</div>
+            <div class="metric-value" id="onlineUsers">0<span class="metric-unit">人</span></div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">累计请求</div>
+            <div class="metric-value" id="totalRequests">0<span class="metric-unit">次</span></div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">成功率</div>
+            <div class="metric-value" id="successRate">0<span class="metric-unit">%</span></div>
+        </div>
+    </div>
+
+    <div class="health-status">
+        <div class="health-item healthy" id="redisHealth">
+            <div class="health-icon">📦</div>
+            <div class="health-label">Redis</div>
+            <div class="health-status-text">运行正常</div>
+        </div>
+        <div class="health-item healthy" id="mysqlHealth">
+            <div class="health-icon">💾</div>
+            <div class="health-label">MySQL</div>
+            <div class="health-status-text">运行正常</div>
+        </div>
+        <div class="health-item healthy" id="rabbitmqHealth">
+            <div class="health-icon">🐰</div>
+            <div class="health-label">RabbitMQ</div>
+            <div class="health-status-text">运行正常</div>
+        </div>
+    </div>
+
+    <div class="charts-container">
+        <div class="chart-card">
+            <div class="chart-title">📈 QPS 实时曲线</div>
+            <div id="qpsChart" class="chart"></div>
+        </div>
+        <div class="chart-card">
+            <div class="chart-title">📊 请求成功率</div>
+            <div id="successChart" class="chart"></div>
+        </div>
+    </div>
+
+    <div class="recent-activity">
+        <div class="activity-card">
+            <div class="chart-title">⚡ 最近秒杀记录</div>
+            <div class="activity-list" id="activityList">
+                <div style="text-align: center; color: #888; padding: 40px;">暂无秒杀记录</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="monitor.js"></script>
+</body>
+</html>

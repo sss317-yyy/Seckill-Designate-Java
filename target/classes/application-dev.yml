@@ -1,0 +1,50 @@
+# 本地开发配置：使用 H2 内存数据库，Redis/RabbitMQ 可选（不可用时自动降级）
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:seckill;DB_CLOSE_DELAY=-1;MODE=MySQL;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 5000
+        missing-queues-fatal: false
+
+redisson:
+  single-server-config:
+    address: "redis://localhost:6379"
+    connectionMinimumIdleSize: 0
+    connectionPoolSize: 2
+    retryAttempts: 1
+    retryInterval: 500
+    connectTimeout: 2000
+    timeout: 2000
+
+seckill:
+  global-qps-limit: 1000
